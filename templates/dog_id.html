@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 견종 백과 - 내 강아지는 누구?</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --main-color: #ff9f43; --accent-color: #ee5253; --bg-color: #fefaf0; --text-color: #2d3436; }
+        body { font-family: 'Nanum Gothic', sans-serif; background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 0; }
+        .container { max-width: 800px; margin: 0 auto; padding: 40px 20px; }
+        .header { text-align: center; margin-bottom: 50px; }
+        .header h1 { color: var(--main-color); font-size: 2.8em; margin-bottom: 10px; }
+        .header span { font-size: 1.2em; color: #8395a7; }
+        
+        .upload-card { background: white; border-radius: 30px; padding: 40px; box-shadow: 0 15px 35px rgba(255,159,67,0.1); text-align: center; margin-bottom: 40px; border: 3px dashed var(--main-color); }
+        .btn-upload { background: var(--main-color); color: white; padding: 18px 40px; border: none; border-radius: 50px; font-size: 1.2em; font-weight: bold; cursor: pointer; transition: 0.3s; box-shadow: 0 8px 15px rgba(255,159,67,0.3); }
+        .btn-upload:hover { transform: translateY(-3px); background: #f39c12; }
+        
+        .result-card { background: white; border-radius: 30px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.08); display: none; }
+        .result-card.active { display: block; animation: fadeInUp 0.6s ease-out; }
+        
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .breed-header { background: var(--main-color); color: white; padding: 30px; text-align: center; }
+        .breed-name { font-size: 2.5em; font-weight: 800; display: block; }
+        .confidence { background: rgba(255,255,255,0.2); padding: 5px 15px; border-radius: 20px; font-size: 0.9em; margin-top: 10px; display: inline-block; }
+        
+        .result-content { padding: 40px; }
+        .dog-image-container { text-align: center; margin-bottom: 30px; }
+        .dog-image { max-width: 100%; height: auto; border-radius: 20px; border: 8px solid white; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        
+        .info-section { margin-bottom: 25px; }
+        .info-title { font-size: 1.3em; font-weight: 700; color: var(--main-color); margin-bottom: 10px; display: flex; align-items: center; }
+        .info-title:before { content: '🐾'; margin-right: 10px; }
+        .info-text { line-height: 1.7; font-size: 1.1em; color: #576574; background: #fffaf0; padding: 15px; border-radius: 15px; border-left: 5px solid var(--main-color); }
+        
+        .health-warning { background: #fff5f5; border-left-color: var(--accent-color); }
+        .health-warning .info-title { color: var(--accent-color); }
+        .health-warning .info-title:before { content: '⚠️'; }
+        
+        .tags { margin-top: 20px; }
+        .tag { display: inline-block; background: #f1f2f6; color: #576574; padding: 8px 18px; border-radius: 50px; margin-right: 10px; margin-bottom: 10px; font-weight: bold; }
+        
+        .loading { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(254,250,240,0.9); z-index: 999; flex-direction: column; align-items: center; justify-content: center; }
+        .spinner { border: 10px solid #f3f3f3; border-top: 10px solid var(--main-color); border-radius: 50%; width: 80px; height: 80px; animation: spin 1s linear infinite; margin-bottom: 20px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div id="loading" class="loading">
+        <div class="spinner"></div>
+        <h2>🐶 AI가 멍멍이를 열심히 판별하고 있어요!</h2>
+        <p>코의 모양과 털의 패턴을 분석 중입니다...</p>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>🐕 AI 견종 백과</h1>
+            <span>사진 한 장으로 알아보는 우리 아이 품종과 건강 정보</span>
+        </div>
+
+        <div class="upload-card">
+            <form id="uploadForm" action="/frontend/dog-id" method="post" enctype="multipart/form-data">
+                <p>강아지 사진을 업로드해 주세요 (옆모습이나 앞모습이 잘 보이면 좋아요!)</p>
+                <input type="file" name="file" id="dogInput" accept="image/*" style="margin-bottom: 25px; display: block; margin-left: auto; margin-right: auto;" required>
+                <button type="submit" class="btn-upload">분석 시작하기</button>
+            </form>
+        </div>
+
+        {% if result %}
+        <div class="result-card active" id="resultCard">
+            <div class="breed-header">
+                <span class="breed-name">{{ result.info.ko_name }}</span>
+                <span style="font-size: 1.2em; opacity: 0.9;">({{ result.info.breed }})</span>
+                <div class="confidence">분석 신뢰도: {{ "%.1f"|format(result.confidence * 100) }}%</div>
+            </div>
+            
+            <div class="result-content">
+                <div class="dog-image-container">
+                    <img src="/static/{{ result.temp_img }}" class="dog-image" alt="Uploaded Dog">
+                </div>
+
+                <div class="tags">
+                    {% for tag in result.info.traits %}
+                        <span class="tag">{{ tag }}</span>
+                    {% endfor %}
+                </div>
+
+                <div class="info-section" style="margin-top: 30px;">
+                    <div class="info-title">어떤 성격인가요?</div>
+                    <div class="info-text">{{ result.info.temperament }}</div>
+                </div>
+
+                <div class="info-section health-warning">
+                    <div class="info-title">주의해야 할 건강/유전병</div>
+                    <div class="info-text">{{ result.info.health_watch }}</div>
+                </div>
+                
+                <div style="text-align: center; margin-top: 40px;">
+                    <button onclick="window.location.href='/frontend/dog-id'" style="background:none; border:2px solid var(--main-color); color:var(--main-color); padding:10px 25px; border-radius:50px; cursor:pointer; font-weight:bold;">다시 테스트하기</button>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        document.getElementById('uploadForm').onsubmit = function() {
+            document.getElementById('loading').style.display = 'flex';
+        };
+    </script>
+</body>
+</html>

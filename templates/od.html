@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>객체 탐지 시스템</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; background-color: #f9f9f9; color: #333; }
+        .header { text-align: center; margin-bottom: 30px; }
+        .upload-card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 30px; text-align: center; }
+        .result-card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-align: center; }
+        form { display: flex; flex-direction: column; align-items: center; gap: 15px; }
+        input[type="file"] { padding: 10px; border: 1px dashed #ccc; border-radius: 6px; width: 80%; max-width: 400px; }
+        button { padding: 12px 24px; background-color: #007bff; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; transition: background 0.3s; }
+        button:hover { background-color: #0056b3; }
+        img { max-width: 100%; border-radius: 8px; margin-top: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .loading { display: none; margin-top: 15px; font-weight: bold; color: #007bff; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 10px; border: 1px solid #ddd; text-align: left; }
+        th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>🔍 객체 탐지 프론트엔드 (Faster R-CNN)</h1>
+        <p>이미지를 업로드하면 어떤 객체가 있는지 찾아냅니다.</p>
+    </div>
+
+    <div class="upload-card">
+        <form action="/frontend/od" method="post" enctype="multipart/form-data" onsubmit="showLoading()">
+            <label for="file"><b>탐지할 이미지 선택</b></label>
+            <input type="file" name="file" id="file" accept="image/*" required>
+            <button type="submit">결과 분석 및 시각화 생성</button>
+            <div id="loadingText" class="loading">딥러닝 서버가 이미지를 분석하고 있습니다. 잠시만 기다려주세요...</div>
+        </form>
+    </div>
+
+    {% if result_image %}
+    <div class="result-card">
+        <h2>🎉 탐지 완료!</h2>
+        
+        <img src="/static/{{ result_image }}" alt="Result Image">
+        
+        <h3>탐지된 객체 목록 ({{ detections|length }}개)</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>클래스 (Class)</th>
+                    <th>신뢰도 (Confidence)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for det in detections %}
+                <tr>
+                    <td><b>{{ det.class_name }}</b></td>
+                    <td>{{ "%.1f"|format(det.score * 100) }}%</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="2" style="text-align:center">탐지된 객체가 없습니다.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    <script>
+        function showLoading() {
+            document.getElementById('loadingText').style.display = 'block';
+        }
+    </script>
+</body>
+</html>

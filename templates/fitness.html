@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 홈트레이닝 - 자세 분석</title>
+    <style>
+        :root { --primary: #ff4757; --secondary: #2f3542; --success: #2ed573; --bg: #f1f2f6; }
+        body { font-family: 'Pretendard', sans-serif; background-color: var(--bg); margin: 0; padding: 20px; color: var(--secondary); }
+        .container { max-width: 1000px; margin: 0 auto; }
+        .header { text-align: center; margin-bottom: 40px; }
+        .hero { background: white; padding: 40px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); text-align: center; }
+        .upload-section { margin: 20px 0; padding: 30px; border: 2px dashed #dfe4ea; border-radius: 15px; }
+        .btn { padding: 15px 30px; background: var(--primary); color: white; border: none; border-radius: 50px; font-weight: bold; cursor: pointer; transition: 0.3s; font-size: 1.1em; }
+        .btn:hover { transform: scale(1.05); background: #ff6b81; }
+        .result-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 30px; margin-top: 40px; }
+        .result-img-card { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .result-img-card img { width: 100%; border-radius: 10px; }
+        .feedback-card { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .score-badge { font-size: 3em; font-weight: 900; color: var(--primary); margin: 10px 0; }
+        .status-good { color: var(--success); }
+        .status-warning { color: #ffa502; }
+        .status-poor { color: var(--primary); }
+        .fb-item { margin-bottom: 12px; padding: 15px; background: #f8f9fa; border-left: 5px solid var(--primary); border-radius: 5px; font-weight: 500; }
+        .fb-item.success { border-left-color: var(--success); }
+        .loading-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); z-index: 1000; align-items: center; justify-content: center; flex-direction: column; }
+    </style>
+</head>
+<body>
+    <div id="loading" class="loading-overlay">
+        <h2>🏋️‍♀️ 자세를 정밀 분석 중입니다...</h2>
+        <p>YOLOv8 AI 엔진이 관절 위치를 파악하고 있습니다.</p>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>🔥 AI 홈트레이닝 파트너</h1>
+            <p>스쿼트 측면 사진을 찍어주세요. AI가 완벽한 자세를 가이드해드립니다.</p>
+        </div>
+
+        <div class="hero">
+            <div class="upload-section">
+                <form action="/frontend/fitness" method="post" enctype="multipart/form-data" onsubmit="document.getElementById('loading').style.display='flex'">
+                    <input type="file" name="file" accept="image/*" required style="margin-bottom: 20px; display: block; margin-left: auto; margin-right: auto;">
+                    <button type="submit" class="btn">지금 자세 분석하기</button>
+                </form>
+            </div>
+            <p style="color: #747d8c; font-size: 0.9em;">* 전신이 다 나오고 측면(옆모습)에서 촬영했을 때 가장 정확합니다.</p>
+        </div>
+
+        {% if analysis %}
+        <div class="result-grid">
+            <div class="result-img-card">
+                <h3>📊 분석 결과 이미지</h3>
+                <img src="/static/{{ result_image }}" alt="Pose Analysis">
+            </div>
+            <div class="feedback-card">
+                <h3>📢 AI 피드백</h3>
+                <div class="score-badge">{{ analysis.score }}점</div>
+                <h4 class="{% if analysis.status == 'Good' %}status-good{% elif analysis.status == 'Warning' %}status-warning{% else %}status-poor{% endif %}">
+                    상태: {{ analysis.status }}
+                </h4>
+                
+                <div style="margin-top: 25px;">
+                    {% for item in analysis.feedback %}
+                    <div class="fb-item {% if '완벽' in item %}success{% endif %}">
+                        {{ item }}
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <p style="margin-top: 20px; font-size: 0.85em; color: #a4b0be;">
+                    허리 각도: {{ analysis.angles.back_angle }}°
+                </p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>
